@@ -2,19 +2,18 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-Externe Steuerung für Balatro aus dem Microsoft Store. Enthält KI-generierte Inhalte.
+Liest WGS-Spielstände. Enthält KI-generierte Inhalte. Der Spielstand kann verzögert sein und zeigt keine aktuelle Auswahl.
 
-Öffne das Spiel in 16:9 ohne Überlagerungen. Acht offene Standardkarten werden von links nach rechts von 1 bis 8 gezählt.
-
-Erkennen, Bildschirmfoto, Auswahl prüfen, auswählen, spielen und abwerfen. Die letzten beiden Aktionen erfolgen sofort und sind im Spiel ungetestet. Esc zum Stoppen gedrückt halten.
+Vorschau für neue Shopangebote. Aktiviere execute nur bei passendem Spielstand und sichtbarem 16:9-Fenster. Direktbefehle wirken sofort. Vor einem erneuten Versuch den Zustand prüfen.
 
 ```powershell
-.\bal.exe status
-.\bal.exe shot table.png
-.\bal.exe inspect
-.\bal.exe select 1,3,4,5,8
-.\bal.exe play 1,3,4,5,8 next.png
-.\bal.exe discard 2,6
+.\bal.exe runs
+$s = .\bal.exe state | ConvertFrom-Json
+$s | Select-Object phase, ante, round, money, revision
+$s.hand | Format-Table index, card, rank, suit
+$s.shop | Format-Table index, name, cost
+@{ op="reroll"; revision=$s.revision; execute=$false } |
+  ConvertTo-Json -Compress | .\bal.exe json
 ```
 
-Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0
+[JSON API](README.md#interface) · Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0

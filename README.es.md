@@ -2,19 +2,18 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-Control externo de Balatro para Microsoft Store. Incluye contenido generado por IA.
+Lee partidas guardadas en WGS. Incluye contenido generado por IA. Los datos pueden ir por detrás de la pantalla y no indican la selección actual.
 
-Abre el juego en 16:9 sin superposiciones. Usa ocho cartas normales visibles, numeradas del 1 al 8 de izquierda a derecha.
-
-Detectar, capturar, consultar, seleccionar, jugar y descartar. Las dos últimas acciones son inmediatas y aún no se han probado en partida. Mantén Esc para detener.
+Vista previa de renovación en la tienda. Activa execute solo si la partida coincide y la ventana 16:9 está visible. Los comandos directos actúan de inmediato. No repitas una acción sin verificarla.
 
 ```powershell
-.\bal.exe status
-.\bal.exe shot table.png
-.\bal.exe inspect
-.\bal.exe select 1,3,4,5,8
-.\bal.exe play 1,3,4,5,8 next.png
-.\bal.exe discard 2,6
+.\bal.exe runs
+$s = .\bal.exe state | ConvertFrom-Json
+$s | Select-Object phase, ante, round, money, revision
+$s.hand | Format-Table index, card, rank, suit
+$s.shop | Format-Table index, name, cost
+@{ op="reroll"; revision=$s.revision; execute=$false } |
+  ConvertTo-Json -Compress | .\bal.exe json
 ```
 
-Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0
+[JSON API](README.md#interface) · Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0

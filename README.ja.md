@@ -2,19 +2,18 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-Microsoft Store 版 Balatro の外部操作ツールです。AI 生成コンテンツを含みます。
+WGS のセーブデータを読み取ります。AI 生成コンテンツを含みます。保存内容には遅延があり、現在の選択は取得できません。
 
-ゲームを起動し、16:9 の画面全体を表示します。表向きの通常カード8枚を左から1〜8と数えます。
-
-順に検出、撮影、選択確認、選択、プレイ、捨て札です。最後の2つは即時実行され、実戦では未検証です。Esc 長押しで停止します。
+ショップ更新のプレビューです。保存内容がゲームと一致し、16:9 画面全体が見える場合のみ execute を有効にしてください。直接コマンドは即時実行されます。再試行前に状態を確認してください。
 
 ```powershell
-.\bal.exe status
-.\bal.exe shot table.png
-.\bal.exe inspect
-.\bal.exe select 1,3,4,5,8
-.\bal.exe play 1,3,4,5,8 next.png
-.\bal.exe discard 2,6
+.\bal.exe runs
+$s = .\bal.exe state | ConvertFrom-Json
+$s | Select-Object phase, ante, round, money, revision
+$s.hand | Format-Table index, card, rank, suit
+$s.shop | Format-Table index, name, cost
+@{ op="reroll"; revision=$s.revision; execute=$false } |
+  ConvertTo-Json -Compress | .\bal.exe json
 ```
 
-Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0
+[JSON API](README.md#interface) · Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0

@@ -1,0 +1,185 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Diagnostics;
+using System.Threading;
+using System.Collections.Generic;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+partial class Bal {
+    static int Number(Map req,string key,int min,int max,int fallback=-1){
+        object v=Get(req,key);
+        if(v==null && fallback>=0)return fallback;
+        Check(v is int && (int)v>=min && (int)v<=max,"Invalid "+key);
+        return (int)v;
+    }
+    static Array ListOf(Map state,string key){return (Array)state[key];}
+    static int Position(int i,int count){
+        Check(count>=1 && count<=20 && i>=1 && i<=count,"Invalid hand position");
+        return (int)Math.Round(1043+(i-(count+1)/2.0)*Math.Min(170,890.0/Math.Max(1,count-1)));
+    }
+    static List<int[]> Plan(Map q,Map s){
+        string op=Get(q,"op") as string;
+        int phase=Convert.ToInt32(s["state_id"]);
+        var steps=new List<int[]>();
+        Action<int,int> click=(x,y)=>steps.Add(new[]{x,y,0});
+        if(op=="click"||op=="hover"||op=="right"||op=="drag"){
+            int x=Number(q,"x",0,1919),y=Number(q,"y",0,1079);
+            if(op=="drag")steps.Add(new[]{x,y,3,Number(q,"to_x",0,1919),Number(q,"to_y",0,1079)});
+            else steps.Add(new[]{x,y,op=="right"?1:op=="hover"?2:0});
+        }else if(op=="play"||op=="select"||op=="discard"||op=="clear"||op=="sort"){
+            int count=ListOf(s,"hand").Length;
+            Check(phase==1 && count>0,"No selectable hand in checkpoint");
+            if(op=="sort"){
+                string by=Get(q,"by") as string;
+                Check(by=="rank"||by=="suit","Use rank or suit");
+                click(by=="rank"?1000:1085,970);return steps;
+            }
+            steps.Add(new[]{1040,360,1});
+            if(op=="clear")return steps;
+            var values=Get(q,"cards") as System.Collections.IList;
+            var input=values==null?null:values.Cast<object>().ToArray();
+            Check(input!=null && input.Length>=1 && input.Length<=5 && input.All(v=>v is int) && input.Distinct().Count()==input.Length,"Expected 1-5 distinct card indices");
+            foreach(int i in input)click(Position(i,count),730);
+            if(op!="select"){
+                Check(Convert.ToInt32(s[op=="play"?"hands_left":"discards_left"])>0,"Action unavailable");
+                click(op=="play"?830:1250,950);
+            }
+        }else if(op=="blind"||op=="skip"){
+            Check(phase==7,"Not at blind selection");
+            string blind=s["blind_on_deck"] as string;
+            Check(blind=="Small"||blind=="Big"||blind=="Boss","Missing blind");
+            Check(op!="skip"||blind!="Boss","Cannot skip boss");
+            int x=blind=="Small"?690:blind=="Big"?1044:1396;
+            click(x+(op=="skip"?32:0),op=="skip"?816:365);
+        }else if(op=="cashout"){
+            Check(phase==8,"Not at round end");click(1040,445);
+        }else{
+            Check(phase==5,"Not in shop or unknown operation");
+            int money=Convert.ToInt32(s["money"]);
+            if(op=="next")click(695,448);
+            else if(op=="reroll"){
+                Check(money>=Convert.ToInt32(s["reroll_cost"]),"Insufficient funds");click(690,580);
+            }else{
+                Check(op=="buy"||op=="voucher"||op=="pack","Unknown operation");
+                string area=op=="buy"?"shop":op=="pack"?"shop_booster":"shop_vouchers";
+                var items=ListOf(s,area);
+                int i=Number(q,"index",1,items.Length);
+                var item=items.GetValue(i-1);
+                Check(money>=Convert.ToInt32(item.GetType().GetProperty("cost").GetValue(item,null)),"Insufficient cash");
+                Check(items.Length<=2,"Use click for expanded shops");
+                Check(op!="voucher"||items.Length==1,"Use click for multiple vouchers");
+                int x=op=="buy"?(items.Length==1?1176:1085+(i-1)*180):op=="voucher"?842:(items.Length==1?1280:1185+(i-1)*198);
+                click(x,op=="buy"?515:845);click(x,op=="buy"?600:996);
+            }
+        }
+        return steps;
+    }
+    static bool touched;
+    static void Dispatch(List<int[]> steps){
+        var games=Process.GetProcessesByName("love").Where(Match).ToArray();
+        Check(games.Length==1,"Expected a running Store Balatro window");
+        win=games[0].MainWindowHandle;
+        if(GetForegroundWindow()!=win){SetForegroundWindow(win);Thread.Sleep(420);}
+        view=Bounds();Guard();
+        foreach(var p in steps){
+            touched=true;
+            if(p[2]==2)Move(p[0],p[1]);
+            else if(p[2]==3){
+                Move(p[0],p[1]);mouse_event(2,0,0,0,UIntPtr.Zero);
+                try{for(int i=1;i<=10;i++)Move(p[0]+(p[3]-p[0])*i/10,p[1]+(p[4]-p[1])*i/10);}
+                finally{mouse_event(4,0,0,0,UIntPtr.Zero);}
+            }else Click(p[0],p[1],p[2]==1);
+        }
+    }
+    static object Request(Map q){
+        string op=Get(q,"op") as string;
+        Check(!String.IsNullOrEmpty(op),"Missing op");
+        if(op=="runs")return new{ok=true,runs=Runs().OrderByDescending(f=>f.LastWriteTimeUtc).Select(f=>ReadRun(f,false)).ToArray()};
+        var s=Latest(op=="full");
+        bool execute=Object.Equals(Get(q,"execute"),true);
+        if(!execute && op!="wait" && q.ContainsKey("revision") && !Object.Equals(q["revision"],s["revision"])){
+            var match=Runs().Select(f=>ReadRun(f,op=="full")).FirstOrDefault(r=>Object.Equals(r["revision"],q["revision"]));
+            Check(match!=null,"Unknown revision");s=match;
+        }
+        if(op=="state"||op=="full"||op=="inspect")return new{ok=true,state=s};
+        bool wait=op=="wait";
+        string revision=Get(q,"revision") as string;
+        Check(revision!=null && revision.Length==64 && revision.All(Uri.IsHexDigit),"Pass the checkpoint revision");
+        int ms=Number(q,"timeout_ms",0,60000,4500);
+        if(!wait){
+            Check(revision==(string)s["revision"],"Stale revision; refresh state");
+            var steps=Plan(q,s);
+            if(!execute)return new{ok=true,status="preview",steps=steps,state=s};
+            Check(Object.Equals(Latest(false)["revision"],revision),"Checkpoint changed before dispatch");
+            Dispatch(steps);
+            if(op=="hover"||op=="select"||op=="clear"||op=="sort"||op=="right")
+                return new{ok=true,status="input_sent",input_sent=true,confirmed=false,state=s};
+        }
+        var timer=Stopwatch.StartNew();
+        while(true){
+            try{
+                var after=Latest(false);
+                if(revision!=(string)after["revision"]){
+                    Check(Object.Equals(Get(s,"deck"),Get(after,"deck")),"Active checkpoint switched");
+                    return new{ok=true,status="checkpoint_changed",input_sent=!wait,state=after};
+                }
+            }catch(IOException){ }
+            if(timer.ElapsedMilliseconds>=ms)break;
+            Thread.Sleep(180);
+        }
+        return new{ok=false,status="unconfirmed",input_sent=!wait,state=s};
+    }
+    static int Reply(string line){
+        touched=false;
+        try{
+            object response=Request(json.Deserialize<Map>(line));
+            string result=json.Serialize(response);Console.WriteLine(result);Console.Out.Flush();
+            return result.StartsWith("{\"ok\":false")?2:0;
+        }catch(Exception e){
+            Console.WriteLine(json.Serialize(new{ok=false,error=e.Message,input_may_have_started=touched}));return 1;
+        }
+    }
+    static int Main(string[] args){
+        Console.OutputEncoding=new UTF8Encoding(false);
+        try{
+            if(args.Length==0||args[0]=="help"){
+                Console.WriteLine("bal 0.2.0 | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
+                return 0;
+            }
+            string op=args[0];
+            if(op=="json"){
+                string line;int code=0;
+                while((line=Console.ReadLine())!=null)code=Math.Max(code,Reply(line));
+                return code;
+            }
+            if(op=="state"||op=="full"||op=="inspect"){Console.WriteLine(json.Serialize(Latest(op=="full")));return 0;}
+            if(op=="runs")return Reply("{\"op\":\"runs\"}");
+            if(op=="test"){RunTests();return 0;}
+            if(op=="status"){
+                Console.WriteLine(json.Serialize(new{running=Process.GetProcessesByName("love").Any(Match),runs=Runs().Count()}));return 0;
+            }
+            if(op=="shot"){
+                Check(args.Length==2 && args[1].EndsWith(".png",StringComparison.OrdinalIgnoreCase),"Expected a PNG path");
+                Dispatch(new List<int[]>());
+                using(var b=Frame())using(var f=File.Open(args[1],FileMode.CreateNew))b.Save(f,System.Drawing.Imaging.ImageFormat.Png);
+                Console.WriteLine("{\"ok\":true}");return 0;
+            }
+            var q=new Map{{"op",op},{"execute",true}};
+            if(op=="wait"){Check(args.Length==2,"Pass revision");q["revision"]=args[1];}
+            else{
+                q["revision"]=Latest(false)["revision"];
+                if(op=="click"||op=="hover"||op=="right"){
+                    Check(args.Length==3,"Expected X Y");q["x"]=int.Parse(args[1]);q["y"]=int.Parse(args[2]);q["timeout_ms"]=0;
+                }else if(op=="select"||op=="play"||op=="discard"){
+                    Check(args.Length==2,"Expected positions");q["cards"]=args[1].Split(',').Select(int.Parse).ToArray();
+                }else if(op=="buy"||op=="pack"||op=="voucher"){
+                    Check(args.Length==2,"Pass index");q["index"]=int.Parse(args[1]);
+                }else if(op=="sort"){Check(args.Length==2,"Pass rank or suit");q["by"]=args[1];}
+                else Check(args.Length==1,"Unexpected arguments");
+            }
+            return Reply(json.Serialize(q));
+        }catch(Exception e){Console.WriteLine(json.Serialize(new{ok=false,error=e.Message}));return 1;}
+    }
+}
