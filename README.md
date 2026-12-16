@@ -2,11 +2,35 @@
 
 [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md)
 
-Read Microsoft Store Balatro checkpoints and send mouse input from Windows x64. Created by ap2332 and Codex with AI-generated content. Reading state needs no screenshots or running game. The CLI never writes saves.
+Read Microsoft Store Balatro directly from its running process or from WGS checkpoints. Windows x64. Created by ap2332 and Codex with AI-generated content.
 
-## Quick start
+## Live mode in 0.3.0
 
-Extract the [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows with .NET Framework 4.8. Open PowerShell there. The last example previews a shop reroll when the latest save is in the shop.
+Extract the [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows with .NET Framework 4.8. Open the Store game and run PowerShell in the extracted folder.
+
+```powershell
+$s = .\bal.exe live | ConvertFrom-Json
+$s | Select-Object phase, ante, round, score, target, hands_left, read_ms
+$s.hand | Format-Table index, card, suit, highlighted
+@{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
+```
+
+Live mode requests query and read access to the PlayStack.Balatro package, locates the game table in the LuaJIT GC64 runtime and reads game fields. It never injects code, writes game memory or forces a save. Input uses the mouse. No screenshots are needed. A build with a different runtime layout may fail. Close the CLI and use state for offline access if that happens.
+
+Direct gameplay commands now use live data. JSON keeps the WGS default for compatibility. Use source live on every live request and pass the revision from the same source. This hand example previews only.
+
+```powershell
+@{ op="play"; source="live"; revision=$s.revision; cards=@(1,2,3,4,5); execute=$false } |
+  ConvertTo-Json -Compress | .\bal.exe json
+```
+
+Use live-wait REV or JSON wait with source live to poll. The default live timeout is 9500 ms. live_changed requires two matching changed snapshots in a recognized phase. For play or discard returning to the hand, the corresponding counter must decrease and the cards must change. Verify the response before another input. Animation time is separate from read_ms. A timeout does not mean a retry is safe.
+
+Verified on Store package 1.0.5.0 at game over. Live score, cards, counters, jokers, timeout and rejection of hand actions were tested. Live hand transitions have synthetic tests only. Older saves can differ from live results. Runtime layout reference: [LuaJIT object definitions](https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/lj_obj.h).
+
+## Offline WGS mode
+
+The following examples use the most recent saved checkpoint. The last one previews a shop reroll if that checkpoint is in a shop.
 
 ```powershell
 .\bal.exe runs
@@ -38,7 +62,7 @@ For example, preview a hand with `{"op":"play","revision":"<replace with current
 
 ## Limits and verification
 
-WGS can lag behind the game. **live=false** means saved data only. Selected cards are unknown. Make sure the correct run and screen are open, the game is unobstructed at 16:9 and the card order matches. Hold Escape to interrupt between actions. The CLI focuses the game and uses estimated positions. A matching revision cannot verify the visible screen.
+WGS can lag behind the game. **live=false** means saved data only. Selected cards are unknown in WGS mode. Make sure the correct run and screen are open, the game is unobstructed at 16:9 and the card order matches. Hold Escape to interrupt between actions. The CLI focuses the game and uses estimated positions. A matching revision cannot verify the visible screen.
 
 - preview sends nothing. input_sent only means mouse input was issued. checkpoint_changed means the save changed, without proving which action caused it. Check the returned state.
 - unconfirmed means no change was seen within timeout_ms (default 4500, maximum 60000). Never retry blindly. Exit codes are 0 for a successful request, 1 for errors and 2 for unconfirmed requests. A stream returns its highest code.

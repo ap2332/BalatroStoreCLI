@@ -2,6 +2,18 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
+## 0.3.0 · Live
+
+Directe opdrachten lezen het spelgeheugen. state leest het opgeslagen spel. Gebruik in JSON de bron live en de bijbehorende revisie.
+
+```powershell
+$s = .\bal.exe live | ConvertFrom-Json
+$s | Select-Object phase, ante, round, score, target, hands_left, read_ms
+$s.hand | Format-Table index, card, suit, highlighted
+@{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
+```
+
+## WGS
 Leest opgeslagen WGS-spellen. Bevat AI-gegenereerde inhoud. Gegevens kunnen achterlopen en tonen geen actuele selectie.
 
 Voorbeeld van winkelvernieuwing. Zet execute alleen aan bij een overeenkomende spelstatus en zichtbaar 16:9-venster. Directe opdrachten werken meteen. Controleer de status voor je opnieuw probeert.

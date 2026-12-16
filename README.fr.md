@@ -2,6 +2,18 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
+## 0.3.0 · Live
+
+Les commandes directes lisent la mémoire du jeu. state lit toujours la sauvegarde. En JSON, utilisez la source live avec sa révision.
+
+```powershell
+$s = .\bal.exe live | ConvertFrom-Json
+$s | Select-Object phase, ante, round, score, target, hands_left, read_ms
+$s.hand | Format-Table index, card, suit, highlighted
+@{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
+```
+
+## WGS
 Lit les sauvegardes WGS. Contient du contenu généré par IA. Les données peuvent être en retard et ne montrent pas la sélection actuelle.
 
 Aperçu du renouvellement en boutique. Activez execute uniquement si la partie correspond et si la fenêtre 16:9 est visible. Les commandes directes agissent immédiatement. Vérifiez avant de réessayer.

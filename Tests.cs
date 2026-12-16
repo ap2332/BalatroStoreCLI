@@ -16,6 +16,16 @@ partial class Bal {
                 q["cards"]=bad;bool rejected=false;try{Plan(q,s);}catch{rejected=true;}Check(rejected,"Invalid card accepted");
             }
         }
-        Console.WriteLine("{\"ok\":true,\"tested\":\"literal parser, hand plans 1-20, invalid indices\"}");
+        var prior=new Map{{"phase","hand"},{"hand",new int[]{1,2}},{"play",new int[0]},{"hands_left",3}};
+        var next=new Map(prior);
+        next["hands_left"]=2;
+        Check(!Completed("play",prior,next),"Same cards during animation");
+        next["hand"]=new int[]{3,4};next["play"]=new int[]{1};
+        Check(!Completed("play",prior,next),"Cards still in play");
+        next["play"]=new int[0];
+        Check(Completed("play",prior,next),"Settled hand");
+        next["phase"]="game_over";
+        Check(Completed("play",prior,next),"Final hand");
+        Console.WriteLine("{\"ok\":true,\"tested\":\"literal parser, hand plans 1-20, invalid indices, live transitions\"}");
     }
 }

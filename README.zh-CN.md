@@ -2,6 +2,18 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
+## 0.3.0 · Live
+
+实时模式只读游戏内存，直接操作指令默认使用此模式。state 仍读取存档。JSON 操作请指定 source 为 live，并使用对应的 revision。
+
+```powershell
+$s = .\bal.exe live | ConvertFrom-Json
+$s | Select-Object phase, ante, round, score, target, hands_left, read_ms
+$s.hand | Format-Table index, card, suit, highlighted
+@{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
+```
+
+## WGS
 直接读取 Microsoft Store WGS 存档，含 AI 生成内容。state 显示最新存档，runs 列出各局，full 返回原始字段。存档可能落后于画面，无法读取当前选牌。
 
 以下预览商店刷新。仅当游戏与存档一致且 16:9 窗口完整可见时才将 execute 设为 true。直接操作命令会立即执行。超时请勿盲目重试。
