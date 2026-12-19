@@ -14,7 +14,7 @@ Responses retain revision, source and live. request_id correlates replies and do
 
 ## Background gamepad mode
 
-Extract the [release ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows x64 with .NET Framework 4.8. Run Get-Client.ps1 once before building or using 0.5.0. It downloads the MIT-licensed [ViGEm client](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client is not bundled. Background input requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party driver.
+Extract the [release ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) on Windows x64 with .NET Framework 4.8. Run Get-Client.ps1 once before building or using 0.5.1. It downloads the MIT-licensed [ViGEm client](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client is not bundled. Background input requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party driver.
 
 With Balatro closed, use the launcher below. It temporarily sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS for the current user and restores it on exit. Other SDL apps launched during this interval may inherit it. Let the script finish. Keep the game behind other windows without minimizing it.
 
@@ -48,7 +48,7 @@ Live reads and previews do not reset the timer. The driver stays installed when 
 
 ## Live mode
 
-Extract the [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows with .NET Framework 4.8. Open the Store game and run PowerShell in the extracted folder.
+Extract the [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) on Windows with .NET Framework 4.8. Open the Store game and run PowerShell in the extracted folder.
 
 ```powershell
 $s = .\bal.exe live | ConvertFrom-Json
@@ -68,7 +68,7 @@ Direct gameplay commands now use live data. JSON keeps the WGS default for compa
 
 Use live-wait REV or JSON wait with source live to poll. The default live timeout is 9500 ms. live_changed requires two matching changed snapshots in a recognized phase. For play or discard returning to the hand, the corresponding counter must decrease and the cards must change. Verify the response before another input. Animation time is separate from read_ms. A timeout does not mean a retry is safe.
 
-Verified on Store package 1.0.5.0 at game over. Live score, cards, counters, jokers, timeout and rejection of hand actions were tested. Foreground play has also been tested on live hands. Older saves can differ from live results. Runtime layout reference: [LuaJIT object definitions](https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/lj_obj.h).
+Verified on Store package 1.0.5.1 at game over. Live score, cards, counters, jokers, timeout and rejection of hand actions were tested. Foreground play has also been tested on live hands. Older saves can differ from live results. Runtime layout reference: [LuaJIT object definitions](https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/lj_obj.h).
 
 ## Offline WGS mode
 

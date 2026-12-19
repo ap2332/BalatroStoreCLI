@@ -1,8 +1,8 @@
 # Balatro Store CLI · 繁體中文
 
-[English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
 
 背景手把模式可讓你繼續使用滑鼠。先安裝用戶端，遊戲關閉時再執行啟動器。它會暫設使用者環境變數並還原。需安裝已停止維護的 ViGEmBus 驅動，其他程式也可能收到手把輸入。請不要最小化遊戲。已在背景實測選牌、取消、出牌及棄牌。
 

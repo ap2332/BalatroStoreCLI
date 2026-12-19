@@ -8,7 +8,7 @@ partial class Bal {
     static readonly string[] Actions="pad select clear play discard sort blind skip cashout next buy pack voucher reroll click right hover drag".Split();
     static object Schema(){
         return new{
-            version="0.5.0",protocol="JSON Lines",queries=Queries,actions=Actions,
+            version="0.5.1",protocol="JSON Lines",queries=Queries,actions=Actions,
             background_actions="pad select clear play discard".Split(),buttons=Buttons,
             required=new{all="op",actions="revision (64 hex characters)",wait="revision",
                 select_play_discard="cards: 1-5 distinct one-based indices",sort="by: rank or suit",
@@ -23,7 +23,7 @@ partial class Bal {
     }
     static int AgentReply(string line){
         touched=false;
-        string id=null,code="INVALID_JSON";
+        string id=null,code="INVALID_JSON",op=null;
         try{
             Map q=json.Deserialize<Map>(line);
             Check(q!=null,"Expected a request object");
@@ -31,7 +31,7 @@ partial class Bal {
             if(q.ContainsKey("request_id")){
                 id=q["request_id"] as string;Check(id!=null&&id.Length<=128,"Invalid request_id");
             }
-            string op=Get(q,"op") as string;
+            op=Get(q,"op") as string;
             Check(Queries.Contains(op)||Actions.Contains(op),"Unknown operation");
             Check(!q.ContainsKey("execute")||q["execute"] is bool,"execute must be boolean");
             HashSet<string> fields=null;
@@ -57,6 +57,7 @@ partial class Bal {
             ResetReader();
             string msg=e.Message;
             if(touched)code="INPUT_UNCERTAIN";
+            else if(msg=="Live table unavailable"||msg=="Game table not found")code="LIVE_STATE_UNAVAILABLE";
             else if(e is UnauthorizedAccessException)code="ACCESS_DENIED";
             else if(code=="REQUEST_FAILED"){
                 if(msg.StartsWith("Stale")||msg.StartsWith("Unknown revision")||msg.Contains("changed before"))code="STALE_REVISION";
@@ -64,7 +65,7 @@ partial class Bal {
                 else if(msg.StartsWith("Expected one Store")||msg.StartsWith("Expected a running"))code="GAME_UNAVAILABLE";
                 else if(msg.StartsWith("Invalid ")||msg.StartsWith("Expected 1-5")||msg.StartsWith("Pass ")||msg.StartsWith("Provide "))code="INVALID_ARGUMENT";
             }
-            bool retry=code=="TRANSITION"&&!touched;
+            bool retry=(code=="TRANSITION"||code=="LIVE_STATE_UNAVAILABLE")&&!touched&&Queries.Contains(op);
             Console.WriteLine(json.Serialize(new{ok=false,request_id=id,error_code=code,error=msg,retryable=retry,
                 suggested_action=code.StartsWith("INVALID")?"check_schema":"read_state",input_may_have_started=touched}));
             Console.Out.Flush();return 1;

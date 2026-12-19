@@ -1,8 +1,8 @@
 # Balatro Store CLI · 简体中文
 
-[English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
 
 后台模式使用虚拟手柄。请勿最小化游戏。
 

@@ -1,8 +1,8 @@
 # Balatro Store CLI · 한국어
 
-[English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
 
 백그라운드 모드는 가상 게임패드를 사용합니다. 게임을 최소화하지 마세요.
 

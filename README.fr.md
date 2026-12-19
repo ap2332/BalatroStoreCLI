@@ -1,8 +1,8 @@
 # Balatro Store CLI · Français
 
-[English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
 
 Le mode en arrière-plan utilise une manette virtuelle. Ne réduisez pas le jeu.
 

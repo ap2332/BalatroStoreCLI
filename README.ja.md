@@ -1,8 +1,8 @@
 # Balatro Store CLI · 日本語
 
-[English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
+[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
 
 バックグラウンド操作には仮想ゲームパッドを使います。ゲームを最小化しないでください。
 

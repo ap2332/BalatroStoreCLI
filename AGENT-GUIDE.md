@@ -24,3 +24,9 @@ Check the actual selection, phase and score after each command. Selection is rev
 - INVALID_JSON or INVALID_ARGUMENT means fix the request. GAME_UNAVAILABLE means check the game. For REQUEST_FAILED inspect the error and state.
 - request_id is echoed for correlation only. No persistent operation log or deduplication is provided. Exit 0 means success, 1 means error, 2 means unconfirmed. A stream returns the highest code. Inspect every response.
 - pad-status reports the remaining idle time in milliseconds without extending it. pad-connect refreshes the five-minute timeout. pad-disconnect releases the shared virtual controller immediately.
+
+## Check the installation
+
+Run `Test-Agent.ps1` in PowerShell to check discovery, input type validation, request correlation, stream recovery and offline self-tests. It sends no game input.
+
+For LIVE_STATE_UNAVAILABLE, issue a fresh live read after a short delay. If repeated, check that the game is ready and the build is supported. A failed action must be reconciled against current state before considering more input. Only read-only requests can be marked retryable.

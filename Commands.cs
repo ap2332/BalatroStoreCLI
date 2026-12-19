@@ -214,7 +214,7 @@ partial class Bal {
             if(args.Length==1 && args[0]=="--pad-host")return ServePad();
             if(args.Length>0 && args[0]=="--background"){background=true;args=args.Skip(1).ToArray();}
             if(args.Length==0||args[0]=="help"||args[0]=="--help"||args[0]=="-h"){
-                Console.WriteLine("bal 0.5.0 | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
+                Console.WriteLine("bal 0.5.1 | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
                 return 0;
             }
             string op=args[0];
