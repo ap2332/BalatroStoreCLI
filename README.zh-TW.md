@@ -1,45 +1,87 @@
-# Balatro Store CLI · 繁體中文
+# Balatro XGP AI Agent CLI
 
-[English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
+[English](README.md) · [下載最新版](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent 操作指南](AGENT-GUIDE.md) · [JSONL 指令表](README.md#interface)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+適用於 Windows x64 的 **PC Game Pass 與 Microsoft Store 版 Balatro**。AI Agent 可以直接讀取手牌、分數、小丑和商店商品，預覽操作後再送出指令，無須截圖辨識。
 
-背景手把模式可讓你繼續使用滑鼠。先安裝用戶端，遊戲關閉時再執行啟動器。它會暫設使用者環境變數並還原。需安裝已停止維護的 ViGEmBus 驅動，其他程式也可能收到手把輸入。請不要最小化遊戲。已在背景實測選牌、取消、出牌及棄牌。
+| 想做什麼 | 指令 | 注意事項 |
+|---|---|---|
+| 查詢指令與參數 | `bal.exe schema` | 回傳機器可讀的操作清單與範例 |
+| 讀取即時牌局 | `bal.exe live` | 唯讀遊戲記憶體，不修改遊戲或強制存檔 |
+| 離線查詢進度 | `bal.exe state` | 取各設定檔中最新的 WGS 存檔，可能落後畫面 |
+| 背景操作 | `bal.exe --background json` | 使用虛擬手把，不移動系統滑鼠 |
 
-    .\Get-Client.ps1
-    .\Start-Background.ps1
-    .\bal.exe --background json
+## 安裝與測試
 
-跨指令共用同一支手把。最後一次手把操作後閒置 5 分鐘會自動斷線。pad-status 查看倒數，不延長連線。pad-connect 重設倒數，pad-disconnect 立即斷線。
-
-[Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
-
-## Live
-
-即時模式會唯讀遊戲記憶體，直接操作指令預設使用此模式。state 仍讀取存檔。JSON 操作請指定 source 為 live，並使用 live 回傳的 revision。live_changed 代表狀態已變動，請檢查結果再繼續。
+在已安裝 .NET Framework 4.8 的 Windows x64 電腦解壓縮 Release ZIP，從該資料夾開啟 PowerShell。第一行會下載 [ViGEm 用戶端](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) 並核對 DLL 雜湊值。若使用原始碼，請在第一行之後執行 `.\build.cmd`。
 
 ```powershell
-$s = .\bal.exe live | ConvertFrom-Json
-$s | Select-Object phase, ante, round, score, target, hands_left, read_ms
-$s.hand | Format-Table index, card, suit, highlighted
-@{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
+.\Get-Client.ps1
+.\Test-Agent.ps1
+.\bal.exe schema
 ```
 
-## WGS
-直接讀取 Microsoft Store 的 WGS 存檔，含 AI 生成內容。state 顯示最新存檔，runs 列出各局，full 包含全部原始欄位。資料可能落後畫面，無法得知當下選牌。
+測試成功會回傳 `"ok":true`。測試不需要開啟遊戲，也不會送出按鍵。
 
-以下僅預覽重新整理商店的操作，適用於商店存檔。只有在遊戲與存檔一致、16:9 視窗完整可見時才設定 execute 為 true。直接下達出牌等簡短指令會立即執行。逾時請勿直接重試。
+## 先讀牌，再預覽
+
+在遊戲中打開手牌。以下範例只查詢需要的欄位，並在手牌足夠時預覽選取左邊兩張牌。**不會實際選牌或出牌。**
 
 ```powershell
-.\bal.exe runs
-$s = .\bal.exe state | ConvertFrom-Json
-$s | Select-Object phase, ante, round, money, revision
-$s.hand | Format-Table index, card, rank, suit
-$s.shop | Format-Table index, name, cost
-@{ op="reroll"; revision=$s.revision; execute=$false } |
-  ConvertTo-Json -Compress | .\bal.exe json
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
 ```
 
-[JSON API](README.md#interface) · Windows x64 · .NET Framework 4.8 · MIT-0 / 0BSD / CC0-1.0
+JSON 動作預設只預覽。確認牌局與操作後，才把 `execute` 改為 `$true`。**直接下達出牌、棄牌等指令會立即執行。** 一般滑鼠模式會切換前景並移動游標，遊戲視窗須為 16:9、至少 960×540 且未被遮擋。
+
+## 背景手把模式
+
+需要另裝已停止維護的第三方驅動 [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)。虛擬 Xbox 360 手把可能同時影響其他支援手把的程式。
+
+先關閉 Balatro，再執行下列指令。啟動器會暫時設定目前使用者的 `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS`，完成後還原。請讓腳本執行完畢，期間新啟動的其他 SDL 程式也可能讀到這個值。遊戲可以被其他視窗遮住，請勿最小化。
+
+```powershell
+.\Start-Background.ps1
+.\bal.exe --background input-info
+.\bal.exe --background json
+```
+
+最後一行會等待 JSONL 輸入。每行一個請求，可先貼上這行檢查焦點。
+
+```json
+{"op":"live","fields":["phase","focus_area","focus_index","focus_button","selected","shortcuts"]}
+```
+
+背景模式支援 `select`、`clear`、`play`、`discard` 和 `pad`，失敗時不會改用滑鼠。牌位從左到右由 1 開始編號。需要中斷時按住 Esc，之後重新確認已選手牌。
+
+同一個 Windows 使用者工作階段內的指令共用一支手把。**閒置 5 分鐘後自動斷線**，下次操作會重新連線。結束 JSONL 輸入只會結束讀取程序。
+
+| 指令 | 功能 |
+|---|---|
+| `bal.exe pad-status` | 查詢剩餘毫秒數，不延長倒數 |
+| `bal.exe pad-connect` | 連線或重設倒數，不按任何按鍵 |
+| `bal.exe pad-disconnect` | 立即斷線，保留驅動 |
+
+## Agent 如何判斷結果
+
+- 一般 JSON 模式預設讀 WGS，背景 JSON 模式預設讀即時資料。操作時請沿用同一來源的最新 `revision`。
+- `preview` 表示未送出輸入。`input_sent` 只表示已送出。即使回傳 `live_changed`，也要核對手牌、分數或次數。
+- 收到 `STALE_REVISION` 或 `LIVE_STATE_UNAVAILABLE` 時，重新讀取並判斷下一步。遊戲更新可能造成即時讀取失效。
+- 收到 `INPUT_UNCERTAIN`、`UNCONFIRMED` 或遺失回應時，先查當下狀態。**請勿直接重送，`request_id` 只用來配對回應，無法防止重複出牌。**
+- 結束碼 0 表示成功，1 表示錯誤，2 表示未確認。串流取最高值，仍須逐行核對。
+- `full` 可能包含種子及尚未抽到的牌，請勿公開原始輸出。
+
+由 ap2332 與 Codex 共同製作，含 AI 生成內容。不含遊戲素材。授權可擇一使用 [MIT-0](LICENSE-mit-0.md)、[0BSD](LICENSE-0bsd.md) 或 [CC0](LICENSE-cc0.md)。

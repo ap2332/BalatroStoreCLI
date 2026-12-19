@@ -1,20 +1,51 @@
-# Balatro Store CLI · Italiano
+# Balatro XGP AI Agent CLI · Italiano
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+**PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
+
+## Installazione e test
+
+Estrai lo ZIP ed esegui questi comandi in PowerShell. Il test non invia comandi al gioco.
+
+    .\Get-Client.ps1
+    .\Test-Agent.ps1
+    .\bal.exe schema
+
+## Anteprima della selezione senza esecuzione
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+Dopo un timeout verifica la partita. request_id associa le risposte e non impedisce i duplicati.
+
+## [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
+
+La modalità in background richiede ViGEmBus, non più mantenuto. Chiudi Balatro prima di avviare lo script. Lo script modifica temporaneamente una variabile utente e la ripristina. Altre app possono ricevere i comandi.
 
 La modalità in background usa un controller virtuale. Non ridurre il gioco a icona.
 
-    .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
 
 Il controller condiviso si disconnette dopo 5 minuti di inattività. pad-status mostra il tempo residuo, pad-connect lo reimposta e pad-disconnect disconnette subito.
 
 [Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
 
 ## Live
 

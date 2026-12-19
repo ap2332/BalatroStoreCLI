@@ -1,20 +1,51 @@
-# Balatro Store CLI · Nederlands
+# Balatro XGP AI Agent CLI · Nederlands
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+**PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
+
+## Installatie en test
+
+Pak het ZIP-bestand uit en voer deze opdrachten uit in PowerShell. De test stuurt geen invoer naar het spel.
+
+    .\Get-Client.ps1
+    .\Test-Agent.ps1
+    .\bal.exe schema
+
+## Voorbeeld van een selectie zonder uitvoering
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+Controleer na een time-out eerst het spel. request_id koppelt antwoorden aan verzoeken en voorkomt geen dubbele acties.
+
+## [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
+
+Voor de achtergrondmodus is de niet meer onderhouden driver ViGEmBus nodig. Sluit Balatro voordat je het script start. Het script wijzigt tijdelijk een gebruikersvariabele en herstelt deze daarna. Andere apps kunnen invoer ontvangen.
 
 De achtergrondmodus gebruikt een virtuele controller. Minimaliseer het spel niet.
 
-    .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
 
 De gedeelde controller verbreekt de verbinding na 5 minuten inactiviteit. pad-status toont de resterende tijd, pad-connect herstart de timer en pad-disconnect verbreekt de verbinding direct.
 
 [Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
 
 ## Live
 

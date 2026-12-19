@@ -1,20 +1,51 @@
-# Balatro Store CLI · Español
+# Balatro XGP AI Agent CLI · Español
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+**PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
+
+## Instalación y prueba
+
+Extrae el ZIP y ejecuta estos comandos en PowerShell. La prueba no envía acciones al juego.
+
+    .\Get-Client.ps1
+    .\Test-Agent.ps1
+    .\bal.exe schema
+
+## Vista previa de una selección sin ejecutarla
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+Si vence el plazo, consulta la partida antes de repetir. request_id identifica respuestas y no evita duplicados.
+
+## [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
+
+El modo en segundo plano requiere ViGEmBus, ya sin mantenimiento. Cierra Balatro antes de usar el lanzador. Este cambia temporalmente una variable de usuario y la restaura. Otras aplicaciones pueden recibir las pulsaciones.
 
 El modo en segundo plano usa un mando virtual. No minimices el juego.
 
-    .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
 
 Los comandos comparten el mando y se desconecta tras 5 minutos de inactividad. pad-status consulta el tiempo, pad-connect lo reinicia y pad-disconnect desconecta el mando.
 
 [Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
 
 ## Live
 

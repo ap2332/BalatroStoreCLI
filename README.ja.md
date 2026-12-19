@@ -1,20 +1,51 @@
-# Balatro Store CLI · 日本語
+# Balatro XGP AI Agent CLI · 日本語
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+**PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
+
+## インストールと確認
+
+ZIP を展開し、PowerShell で次のコマンドを実行します。テスト中にゲーム操作は行いません。
+
+    .\Get-Client.ps1
+    .\Test-Agent.ps1
+    .\bal.exe schema
+
+## カード選択のプレビュー（実行なし）
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+タイムアウト時は再送前に状態を確認してください。request_id は応答の照合用で、重複実行を防ぎません。
+
+## [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
+
+バックグラウンド操作には保守が終了した ViGEmBus が必要です。ゲームを閉じてから起動スクリプトを実行してください。ユーザー環境変数を一時変更し、元に戻します。他のアプリにも入力が届く場合があります。
 
 バックグラウンド操作には仮想ゲームパッドを使います。ゲームを最小化しないでください。
 
-    .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
 
 コマンド間でコントローラーを共有し、5 分間操作がないと切断します。pad-status で残り時間を確認し、pad-connect で延長、pad-disconnect で即時切断できます。
 
 [Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
 
 ## Live
 

@@ -1,20 +1,51 @@
-# Balatro Store CLI · Français
+# Balatro XGP AI Agent CLI · Français
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+**PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
+
+## Installation et test
+
+Extrayez le ZIP puis lancez ces commandes dans PowerShell. Le test n’agit pas sur le jeu.
+
+    .\Get-Client.ps1
+    .\Test-Agent.ps1
+    .\bal.exe schema
+
+## Prévisualiser une sélection sans la jouer
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+En cas de délai dépassé, vérifiez la partie avant de réessayer. request_id associe les réponses sans empêcher les doublons.
+
+## [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
+
+Le mode en arrière-plan nécessite ViGEmBus, qui n’est plus maintenu. Fermez Balatro avant de lancer le script. Celui-ci modifie temporairement une variable utilisateur, puis la rétablit. D’autres applications peuvent recevoir les commandes.
 
 Le mode en arrière-plan utilise une manette virtuelle. Ne réduisez pas le jeu.
 
-    .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
 
 Les commandes partagent la manette pendant 5 minutes après la dernière action. pad-status affiche le temps restant, pad-connect relance le délai et pad-disconnect déconnecte la manette.
 
 [Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
 
 ## Live
 

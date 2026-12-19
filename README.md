@@ -1,113 +1,99 @@
-# Balatro Store CLI
+# Balatro XGP AI Agent CLI
 
 [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Italiano](README.it.md) · [Nederlands](README.nl.md)
 
-Read Microsoft Store Balatro directly from its running process or from WGS checkpoints. Windows x64. Created by ap2332 and Codex with AI-generated content.
+[Download the latest release](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) · [Agent guide](AGENT-GUIDE.md) · [JSONL interface](#interface)
 
-## Agent quick start
+A Windows x64 command-line tool for **Balatro on PC Game Pass and the Microsoft Store**. Read hands, scores, jokers and shop offers as JSON. An agent can preview a move, send input and check the result without taking screenshots.
 
-Run `bal schema` for machine-readable operations, arguments and examples. See the [agent guide](AGENT-GUIDE.md) for safe previews, field filters and recovery. Use `bal --background json` with a live game and send one request per line.
+| Goal | Command | Effect |
+|---|---|---|
+| Discover operations | `bal.exe schema` | Prints argument requirements and examples |
+| Inspect the running game | `bal.exe live` | Reads the game process without writing memory |
+| Read a saved run | `bal.exe state` | Loads the latest local WGS checkpoint across profiles |
+| Automate in the background | `bal.exe --background json` | Accepts JSON Lines and uses a virtual gamepad for input |
 
-    {"op":"live","fields":["phase","score","money"],"request_id":"read-1"}
+## Install and verify
 
-Responses retain revision, source and live. request_id correlates replies and does not prevent duplicate actions.
+1. Extract the release ZIP. Open PowerShell in the extracted folder on Windows x64 with .NET Framework 4.8.
+2. Run the commands below. The first downloads [ViGEm Client 1.21.256](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client library is separate from the system driver.
+3. Check that the tests return `ok: true`. They need no running game and send no input.
+
+```powershell
+.\Get-Client.ps1
+.\Test-Agent.ps1
+.\bal.exe schema
+```
+
+Building from source? Run `.\build.cmd` after downloading the client and before running the tests.
+
+## Read a hand and preview a move
+
+Start the game and open a hand. This example reads only the requested fields plus source, live and revision. It previews the first two cards when available. **It sends no input.**
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+Replace `$false` with `$true` only after checking the proposed action and the current run. **Direct gameplay commands execute immediately.** Without `--background`, the CLI can focus the game and move the system pointer. Mouse commands expect an unobstructed 16:9 window at least 960×540.
 
 ## Background gamepad mode
 
-Extract the [release ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) on Windows x64 with .NET Framework 4.8. Run Get-Client.ps1 once before building or using 0.5.1. It downloads the MIT-licensed [ViGEm client](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client is not bundled. Background input requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party driver.
+For this mode, review and install [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party Windows driver. Virtual Xbox 360 input is visible to other controller-aware apps.
 
-With Balatro closed, use the launcher below. It temporarily sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS for the current user and restores it on exit. Other SDL apps launched during this interval may inherit it. Let the script finish. Keep the game behind other windows without minimizing it.
+Close Balatro first. Run the launcher and let it finish. It temporarily sets `SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS` for the current user and restores the previous value. Other SDL apps started during that interval can inherit it. Keep Balatro behind other windows without minimizing it.
 
-    .\Get-Client.ps1
-    .\Start-Background.ps1
-    .\bal.exe --background input-info
-    .\bal.exe live
+```powershell
+.\Start-Background.ps1
+.\bal.exe --background input-info
+.\bal.exe --background json
+```
 
-With a hand open, select and clear without playing.
+Send one request per line. Start with `{"op":"live","fields":["phase","focus_area","focus_index","focus_button","selected","shortcuts"]}`. Check focus before sending a button. Hold Escape to interrupt between taps. Recheck the selection after any interruption.
 
-    .\bal.exe --background select 1,3,5
-    .\bal.exe --background clear
-
-Specify --background on each input command. No mouse fallback. Virtual Xbox 360 buttons may affect other controller-aware apps. Keep the mouse outside the game. Hold Escape to stop between taps. Selection may be partial after interruption.
-
-- play and discard verify the selection and X or Y binding before submitting. Background selection, clearing, play and discard have been tested on a live hand.
-- Use pad followed by Up, Down, Left, Right, A, B, X, Y, LeftShoulder, RightShoulder, Start or Back for menus. Check focus first. Raw buttons can change the run.
-- Run `bal --background json` to reuse the reader and controller. Closing stdin ends the reader. The gamepad stays connected until the idle timeout. Background JSON defaults to live data. Send `{"op":"live"}` then `{"op":"select","cards":[1,3,5],"revision":"<current revision>","execute":true}`. For pad use button instead of cards. Check focus_area, focus_index, focus_button, selected and shortcuts before retrying. read_ms excludes startup, input and animation.
-
-### Five-minute idle timeout
-
-Background input automatically starts one local controller host for your Windows user and session. Separate commands reuse the device. After 300 seconds without a controller command the host disconnects it and exits. The next action reconnects automatically. The first connection needs about two seconds. No service or startup task is installed by the CLI.
+Background mode supports `select`, `clear`, `play`, `discard` and `pad`. It never falls back to the mouse. Keep the JSONL process open to reuse the live reader. Separate CLI calls share one virtual controller per Windows user and session. **After five minutes of inactivity the controller disconnects automatically.** The next controller action reconnects it.
 
 | Command | Behavior |
 |---|---|
-| `bal pad-status` | Read remaining_ms and host_pid without extending the timeout |
-| `bal pad-connect` | Connect with Balatro running or restart the countdown without pressing a button |
-| `bal pad-disconnect` | Release the device immediately, for example before switching games or replacing the executable |
-
-Live reads and previews do not reset the timer. The driver stays installed when the virtual device disconnects. Do not run simultaneous gameplay commands. If a response is lost, check the game before retrying.
-
-## Live mode
-
-Extract the [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest) on Windows with .NET Framework 4.8. Open the Store game and run PowerShell in the extracted folder.
-
-```powershell
-$s = .\bal.exe live | ConvertFrom-Json
-$s | Select-Object phase, ante, round, score, target, hands_left, read_ms
-$s.hand | Format-Table index, card, suit, highlighted
-@{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
-```
-
-Live mode requests query and read access to the PlayStack.Balatro package, locates the game table in the LuaJIT GC64 runtime and reads game fields. It never injects code, writes game memory or forces a save. Default input uses the mouse unless --background is specified. No screenshots are needed. A build with a different runtime layout may fail. Close the CLI and use state for offline access if that happens.
-
-Direct gameplay commands now use live data. JSON keeps the WGS default for compatibility. Use source live on every live request and pass the revision from the same source. This hand example previews only.
-
-```powershell
-@{ op="play"; source="live"; revision=$s.revision; cards=@(1,2,3,4,5); execute=$false } |
-  ConvertTo-Json -Compress | .\bal.exe json
-```
-
-Use live-wait REV or JSON wait with source live to poll. The default live timeout is 9500 ms. live_changed requires two matching changed snapshots in a recognized phase. For play or discard returning to the hand, the corresponding counter must decrease and the cards must change. Verify the response before another input. Animation time is separate from read_ms. A timeout does not mean a retry is safe.
-
-Verified on Store package 1.0.5.1 at game over. Live score, cards, counters, jokers, timeout and rejection of hand actions were tested. Foreground play has also been tested on live hands. Older saves can differ from live results. Runtime layout reference: [LuaJIT object definitions](https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/lj_obj.h).
-
-## Offline WGS mode
-
-The following examples use the most recent saved checkpoint. The last one previews a shop reroll if that checkpoint is in a shop.
-
-```powershell
-.\bal.exe runs
-$s = .\bal.exe state | ConvertFrom-Json
-$s | Select-Object phase, ante, round, money, revision
-$s.hand | Format-Table index, card, rank, suit
-$s.shop | Format-Table index, name, cost
-@{ op="reroll"; revision=$s.revision; execute=$false } |
-  ConvertTo-Json -Compress | .\bal.exe json
-```
+| `bal.exe pad-status` | Check remaining milliseconds without extending the timeout |
+| `bal.exe pad-connect` | Connect or reset the timer without pressing a button |
+| `bal.exe pad-disconnect` | Release the controller immediately, leaving the driver installed |
 
 ## Interface
 
-- `state` and `inspect` return the newest WGS checkpoint across profiles. `runs` lists all checkpoints, newest first. `full` includes the entire decoded table in raw. Keep these outputs private. They can expose the seed and undealt cards.
-- `status` reports game detection and save count. `wait REV` polls for a different checkpoint. `test` runs offline. Build from source with build.cmd.
-- `json` accepts one JSON object per line on stdin and emits one response per line. Use op state, full, runs, wait or an operation below. State responses wrap the checkpoint in state. Provide revision for actions or wait. A saved revision can also select an older snapshot for reading or preview only.
-- JSON actions preview by default. Send literal boolean execute=true to act on the latest revision. **Direct commands such as bal play 1,3,4,5,8 execute immediately.** Use JSON for automation.
+Use `bal.exe json` for a stream of requests and responses on stdin and stdout. Plain JSON mode defaults to WGS. Background JSON defaults to live state. Specify `source` explicitly for automation. Use a fresh revision from the same source for actions and waits.
 
-| op | Additional JSON fields |
+| Operation | Input |
 |---|---|
-| select, play, discard | cards as an array of 1–5 unique one-based positions from left |
-| clear, blind, skip, cashout, next, reroll | none |
-| sort | by set to rank or suit |
-| buy, pack, voucher | index starting at 1 in shop, shop_booster or shop_vouchers |
-| click, right, hover | x and y in 1920×1080 coordinates |
-| drag | x, y, to_x, to_y |
+| `schema`, `live`, `state`, `inspect`, `runs`, `full` | Queries. Use `fields` on a single state to reduce output |
+| `wait` | `revision` and optional `timeout_ms` up to 60000 |
+| `select`, `play`, `discard` | `cards` with 1–5 unique positions numbered from 1 on the left |
+| `pad` | `button` from the schema, background only |
+| `clear`, `blind`, `skip`, `cashout`, `next`, `reroll` | No extra fields |
+| `sort` | `by` set to `rank` or `suit` |
+| `buy`, `pack`, `voucher` | One-based `index` in the corresponding shop area |
+| `click`, `right`, `hover`, `drag` | Normalized 1920×1080 coordinates `x`, `y`. Drag also needs `to_x`, `to_y` |
 
-For example, preview a hand with `{"op":"play","revision":"<replace with current revision>","cards":[1,3,4,5,8]}`. Preview steps are [x,y,kind] with kinds 0 left, 1 right, 2 hover and 3 drag followed by destination coordinates. Use pointer operations for other menus. Only explicit `shot FILE.png` captures pixels.
+### Handle each response
 
-## Limits and verification
+- `preview` sends no input. `input_sent` only indicates dispatch. Check the returned state even after `live_changed` or `checkpoint_changed`.
+- For `STALE_REVISION` or `LIVE_STATE_UNAVAILABLE`, read again and replan. A game update can change the LuaJIT layout. WGS data may lag and cannot confirm current selections.
+- For `INPUT_UNCERTAIN`, `UNCONFIRMED` or a lost reply, inspect the game before retrying. **`request_id` correlates replies but does not prevent duplicate actions.** Use one writer per game.
+- Exit codes are 0 for success, 1 for errors and 2 for unconfirmed operations. A stream returns its highest code. Inspect every line.
+- Keep `full` output private. The decoded save can include the seed and undealt cards.
 
-WGS can lag behind the game. **live=false** means saved data only. Selected cards are unknown in WGS mode. Make sure the correct run and screen are open, the game is unobstructed at 16:9 and the card order matches. Hold Escape to interrupt between actions. The CLI focuses the game and uses estimated positions. A matching revision cannot verify the visible screen.
-
-- preview sends nothing. input_sent only means mouse input was issued. checkpoint_changed means the save changed, without proving which action caused it. Check the returned state.
-- unconfirmed means no change was seen within timeout_ms (default 4500, maximum 60000). Never retry blindly. Exit codes are 0 for a successful request, 1 for errors and 2 for unconfirmed requests. A stream returns its highest code.
-- Tested with real shop and eight-card WGS checkpoints, JSON previews, stale revisions, timeout and live hover. Other gameplay commands remain experimental. No direct live memory access or independent event stream.
-
-Choose [MIT-0](LICENSE-mit-0.md), [0BSD](LICENSE-0bsd.md) or [CC0](LICENSE-cc0.md). No game assets included.
+Created by ap2332 and Codex with AI-generated content. No game assets are included. Choose [MIT-0](LICENSE-mit-0.md), [0BSD](LICENSE-0bsd.md) or [CC0](LICENSE-cc0.md).

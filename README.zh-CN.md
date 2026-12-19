@@ -1,20 +1,51 @@
-# Balatro Store CLI · 简体中文
+# Balatro XGP AI Agent CLI · 简体中文
 
 [English](README.md) · [ZIP](https://github.com/ap2332/balatro_xgp_aiagent_cli/releases/latest)
 
-## [0.5.1 · ViGEmBus](README.md#background-gamepad-mode)
+**PC Game Pass · Microsoft Store · Windows x64 · .NET Framework 4.8**
+
+## 安装与验证
+
+解压 ZIP，在 PowerShell 中运行以下命令。测试不会操作游戏。
+
+    .\Get-Client.ps1
+    .\Test-Agent.ps1
+    .\bal.exe schema
+
+## 预览选牌，不执行
+
+```powershell
+$read = @{ op = "live"; fields = @("phase", "hand", "score", "target") }
+$r = $read | ConvertTo-Json -Compress | .\bal.exe json | ConvertFrom-Json
+if (-not $r.ok) { throw $r.error }
+$r.state.hand | Format-Table index, card, highlighted
+if ($r.state.phase -eq "hand" -and $r.state.hand.Count -ge 2) {
+    $preview = @{
+        op = "select"
+        source = "live"
+        revision = $r.state.revision
+        cards = @(1, 2)
+        execute = $false
+        fields = @("phase", "selected")
+    }
+    $preview | ConvertTo-Json -Compress | .\bal.exe json
+}
+```
+
+超时后先检查牌局。request_id 只能关联响应，不能防止重复出牌。
+
+## [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0)
+
+后台模式需要已停止维护的 ViGEmBus。先关闭游戏，再运行启动器。它会临时设置用户环境变量并还原。其他程序也可能收到手柄输入。
 
 后台模式使用虚拟手柄。请勿最小化游戏。
 
-    .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
 
 多条命令共用同一个手柄。闲置 5 分钟后自动断开。pad-status 查询剩余时间，pad-connect 重置倒计时，pad-disconnect 立即断开。
 
 [Agent CLI · JSONL](AGENT-GUIDE.md)
-
-    .\bal.exe schema
 
 ## Live
 
