@@ -1,0 +1,26 @@
+# Balatro CLI agent guide
+
+Use `bal schema` for the operation catalog, then keep one `bal --background json` process open. Each input and output is one JSON object per line. End stdin when finished. Gamepad input requires the Store game and ViGEmBus. See README for setup.
+
+## Read before acting
+
+    {"op":"live","request_id":"observe","fields":["phase","paused","won","ante","round","score","target","money","hand","selected","hands_left","discards_left","focus_area","focus_index","focus_button","shortcuts"]}
+
+Field selection keeps revision, source and live. Unknown or unavailable fields are omitted. Treat missing data as unknown. WGS checkpoints can lag and contain private data. Never substitute a checkpoint revision for a live one.
+
+## Preview and execute
+
+Use the latest revision from the same source. Positions start at 1. Preview does not press buttons. Replace the placeholder and inspect the preview before adding execute=true to a user-authorized action.
+
+    {"op":"select","revision":"<revision>","cards":[1,3],"fields":["hand","selected"]}
+    {"op":"select","revision":"<revision>","cards":[1,3],"execute":true,"fields":["selected","phase"]}
+
+Check the actual selection, phase and score after each command. Selection is reversible. Play, discard and purchases affect the run. Direct CLI actions execute immediately. Raw gamepad buttons can affect other apps. Only one agent should act at a time.
+
+## Recovery
+
+- STALE_REVISION or TRANSITION means read again and replan.
+- INPUT_UNCERTAIN, a lost response or UNCONFIRMED means stop submitting actions until live state has been checked. Do not replay blindly.
+- INVALID_JSON or INVALID_ARGUMENT means fix the request. GAME_UNAVAILABLE means check the game. For REQUEST_FAILED inspect the error and state.
+- request_id is echoed for correlation only. No persistent operation log or deduplication is provided. Exit 0 means success, 1 means error, 2 means unconfirmed. A stream returns the highest code. Inspect every response.
+- pad-status reports the remaining idle time in milliseconds without extending it. pad-connect refreshes the five-minute timeout. pad-disconnect releases the shared virtual controller immediately.

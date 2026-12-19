@@ -2,13 +2,19 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
 
 В фоновом режиме используется виртуальный геймпад. Не сворачивайте игру.
 
     .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
+
+Общий контроллер отключается через 5 минут бездействия. pad-status показывает оставшееся время, pad-connect сбрасывает таймер, pad-disconnect отключает устройство сразу.
+
+[Agent CLI · JSONL](AGENT-GUIDE.md)
+
+    .\bal.exe schema
 
 ## Live
 

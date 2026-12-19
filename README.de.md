@@ -2,13 +2,19 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
 
 Der Hintergrundmodus verwendet ein virtuelles Gamepad. Das Spiel nicht minimieren.
 
     .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
+
+Der gemeinsam genutzte Controller trennt sich nach 5 Minuten Inaktivität. pad-status zeigt die Restzeit, pad-connect setzt sie zurück und pad-disconnect trennt sofort.
+
+[Agent CLI · JSONL](AGENT-GUIDE.md)
+
+    .\bal.exe schema
 
 ## Live
 

@@ -2,13 +2,19 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
 
 백그라운드 모드는 가상 게임패드를 사용합니다. 게임을 최소화하지 마세요.
 
     .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
+
+명령 간에 공유하는 패드는 5분 동안 사용하지 않으면 연결이 끊깁니다. pad-status로 남은 시간을 확인하고 pad-connect로 연장하거나 pad-disconnect로 즉시 연결을 끊을 수 있습니다.
+
+[Agent CLI · JSONL](AGENT-GUIDE.md)
+
+    .\bal.exe schema
 
 ## Live
 

@@ -2,13 +2,19 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
 
 バックグラウンド操作には仮想ゲームパッドを使います。ゲームを最小化しないでください。
 
     .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
+
+コマンド間でコントローラーを共有し、5 分間操作がないと切断します。pad-status で残り時間を確認し、pad-connect で延長、pad-disconnect で即時切断できます。
+
+[Agent CLI · JSONL](AGENT-GUIDE.md)
+
+    .\bal.exe schema
 
 ## Live
 

@@ -2,13 +2,19 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
 
-背景手把模式可讓你繼續使用滑鼠。先安裝用戶端，遊戲關閉時再執行啟動器。它會暫設使用者環境變數並還原。需安裝已停止維護的 ViGEmBus 驅動，其他程式也可能收到手把輸入。請不要最小化遊戲。已實測選牌和取消，背景出牌和棄牌尚未實測。
+背景手把模式可讓你繼續使用滑鼠。先安裝用戶端，遊戲關閉時再執行啟動器。它會暫設使用者環境變數並還原。需安裝已停止維護的 ViGEmBus 驅動，其他程式也可能收到手把輸入。請不要最小化遊戲。已在背景實測選牌、取消、出牌及棄牌。
 
     .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
+
+跨指令共用同一支手把。最後一次手把操作後閒置 5 分鐘會自動斷線。pad-status 查看倒數，不延長連線。pad-connect 重設倒數，pad-disconnect 立即斷線。
+
+[Agent CLI · JSONL](AGENT-GUIDE.md)
+
+    .\bal.exe schema
 
 ## Live
 

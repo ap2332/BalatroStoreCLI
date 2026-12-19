@@ -13,7 +13,9 @@ partial class Bal {
     static bool background;
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
     static object InputInfo(){
-        var game=Process.GetProcessesByName("love").Single(Match);
+        var games=Process.GetProcessesByName("love").Where(Match).ToArray();
+        Check(games.Length==1,"Expected one running Microsoft Store Balatro game");
+        var game=games[0];
         win=game.MainWindowHandle;
         return new{background=background,foreground=GetForegroundWindow()==win,minimized=IsIconic(win)};
     }
@@ -22,7 +24,8 @@ partial class Bal {
     static void ReleasePad(){
         try{if(pad!=null)pad.Disconnect();}finally{pad=null;if(client!=null)client.Dispose();client=null;}
     }
-    static void ConnectPad(){
+    static void ConnectPad(){InputInfo();PadCall(KeepOp);}
+    static void OpenDevice(){
         if(pad!=null)return;
         InputInfo();
         client=new ViGEmClient();
@@ -31,17 +34,15 @@ partial class Bal {
         Thread.Sleep(2200);
     }
     static Button ResolveButton(string name){
-        Check("Up Down Left Right A B X Y LeftShoulder RightShoulder Start Back".Split().Contains(name),"Unknown gamepad button");
+        Check(Buttons.Contains(name),"Unknown gamepad button");
         return (Button)typeof(Button).GetField(name).GetValue(null);
     }
     static Map Tap(Live reader,string key){
-        var button=ResolveButton(key);
-        ConnectPad();
+        ResolveButton(key);InputInfo();
         Check(!IsIconic(win)&&GetAsyncKeyState(27)>=0,"Minimized or cancelled");
         reader.Snapshot();
         touched=true;
-        try{pad.SetButtonState(button,true);Thread.Sleep(90);}
-        finally{pad.SetButtonState(button,false);}
+        PadCall((byte)(FirstButton+Array.IndexOf(Buttons,key)));
         Thread.Sleep(150);
         return reader.Snapshot();
     }

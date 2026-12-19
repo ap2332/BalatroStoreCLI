@@ -4,9 +4,17 @@
 
 Read Microsoft Store Balatro directly from its running process or from WGS checkpoints. Windows x64. Created by ap2332 and Codex with AI-generated content.
 
+## Agent quick start
+
+Run `bal schema` for machine-readable operations, arguments and examples. See the [agent guide](AGENT-GUIDE.md) for safe previews, field filters and recovery. Use `bal --background json` with a live game and send one request per line.
+
+    {"op":"live","fields":["phase","score","money"],"request_id":"read-1"}
+
+Responses retain revision, source and live. request_id correlates replies and does not prevent duplicate actions.
+
 ## Background gamepad mode
 
-Extract the [release ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows x64 with .NET Framework 4.8. Run Get-Client.ps1 once before building or using 0.4.0. It downloads the MIT-licensed [ViGEm client](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client is not bundled. Background input requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party driver.
+Extract the [release ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows x64 with .NET Framework 4.8. Run Get-Client.ps1 once before building or using 0.5.0. It downloads the MIT-licensed [ViGEm client](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client is not bundled. Background input requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party driver.
 
 With Balatro closed, use the launcher below. It temporarily sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS for the current user and restores it on exit. Other SDL apps launched during this interval may inherit it. Let the script finish. Keep the game behind other windows without minimizing it.
 
@@ -22,9 +30,21 @@ With a hand open, select and clear without playing.
 
 Specify --background on each input command. No mouse fallback. Virtual Xbox 360 buttons may affect other controller-aware apps. Keep the mouse outside the game. Hold Escape to stop between taps. Selection may be partial after interruption.
 
-- play and discard verify the selection and X or Y binding before submitting. Only selection and clearing have been tested on a live background hand.
+- play and discard verify the selection and X or Y binding before submitting. Background selection, clearing, play and discard have been tested on a live hand.
 - Use pad followed by Up, Down, Left, Right, A, B, X, Y, LeftShoulder, RightShoulder, Start or Back for menus. Check focus first. Raw buttons can change the run.
-- Run `bal --background json` to reuse the reader and controller. End stdin to disconnect. Background JSON defaults to live data. Send `{"op":"live"}` then `{"op":"select","cards":[1,3,5],"revision":"<current revision>","execute":true}`. For pad use button instead of cards. Check focus_area, focus_index, focus_button, selected and shortcuts before retrying. read_ms excludes startup, input and animation.
+- Run `bal --background json` to reuse the reader and controller. Closing stdin ends the reader. The gamepad stays connected until the idle timeout. Background JSON defaults to live data. Send `{"op":"live"}` then `{"op":"select","cards":[1,3,5],"revision":"<current revision>","execute":true}`. For pad use button instead of cards. Check focus_area, focus_index, focus_button, selected and shortcuts before retrying. read_ms excludes startup, input and animation.
+
+### Five-minute idle timeout
+
+Background input automatically starts one local controller host for your Windows user and session. Separate commands reuse the device. After 300 seconds without a controller command the host disconnects it and exits. The next action reconnects automatically. The first connection needs about two seconds. No service or startup task is installed by the CLI.
+
+| Command | Behavior |
+|---|---|
+| `bal pad-status` | Read remaining_ms and host_pid without extending the timeout |
+| `bal pad-connect` | Connect with Balatro running or restart the countdown without pressing a button |
+| `bal pad-disconnect` | Release the device immediately, for example before switching games or replacing the executable |
+
+Live reads and previews do not reset the timer. The driver stays installed when the virtual device disconnects. Do not run simultaneous gameplay commands. If a response is lost, check the game before retrying.
 
 ## Live mode
 

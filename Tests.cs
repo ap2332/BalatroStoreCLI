@@ -30,6 +30,12 @@ partial class Bal {
         bool invalidButton=false;
         try{ResolveButton("Guide");}catch{invalidButton=true;}
         Check(invalidButton,"System button must be unavailable");
-        Console.WriteLine("{\"ok\":true,\"tested\":\"literal parser, hand plans 1-20, invalid indices, live transitions, pad validation\"}");
+        Check(Remaining(0)==300000 && Remaining(299999)==1 && Remaining(300000)==0 && Remaining(301000)==0,"Five-minute deadline");
+        Check(!Refreshes(StatusOp) && !Refreshes(StopOp) && Refreshes(KeepOp),"Idle refresh policy");
+        for(int b=0;b<256;b++){
+            bool button=b>=FirstButton && b<FirstButton+Buttons.Length;
+            Check(IsButton(b)==button && Refreshes(b)==(button||b==KeepOp),"Unexpected controller opcode");
+        }
+        Console.WriteLine("{\"ok\":true,\"tested\":\"literal parser, hand plans 1-20, invalid indices, live transitions, pad validation, idle policy, 256 command codes\"}");
     }
 }

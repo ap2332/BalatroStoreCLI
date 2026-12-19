@@ -2,13 +2,19 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+## [0.5.0 · ViGEmBus](README.md#background-gamepad-mode)
 
 后台模式使用虚拟手柄。请勿最小化游戏。
 
     .\Get-Client.ps1
     .\Start-Background.ps1
     .\bal.exe --background json
+
+多条命令共用同一个手柄。闲置 5 分钟后自动断开。pad-status 查询剩余时间，pad-connect 重置倒计时，pad-disconnect 立即断开。
+
+[Agent CLI · JSONL](AGENT-GUIDE.md)
+
+    .\bal.exe schema
 
 ## Live
 

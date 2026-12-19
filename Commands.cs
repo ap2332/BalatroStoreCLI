@@ -204,17 +204,6 @@ partial class Bal {
         }
         return new{ok=false,status="unconfirmed",input_sent=!wait,state=s};
     }
-    static int Reply(string line){
-        touched=false;
-        try{
-            object response=Request(json.Deserialize<Map>(line));
-            string result=json.Serialize(response);Console.WriteLine(result);Console.Out.Flush();
-            return result.StartsWith("{\"ok\":false")?2:0;
-        }catch(Exception e){
-            ResetReader();
-            Console.WriteLine(json.Serialize(new{ok=false,error=e.Message,input_may_have_started=touched}));return 1;
-        }
-    }
     static void ResetReader(){ if(session!=null){session.Dispose();session=null;} }
     static int Main(string[] args){
         try{return Run(args);}finally{ResetReader();ReleasePad();}
@@ -222,20 +211,26 @@ partial class Bal {
     static int Run(string[] args){
         Console.OutputEncoding=new UTF8Encoding(false);
         try{
+            if(args.Length==1 && args[0]=="--pad-host")return ServePad();
             if(args.Length>0 && args[0]=="--background"){background=true;args=args.Skip(1).ToArray();}
-            if(args.Length==0||args[0]=="help"){
-                Console.WriteLine("bal 0.4.0 | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
+            if(args.Length==0||args[0]=="help"||args[0]=="--help"||args[0]=="-h"){
+                Console.WriteLine("bal 0.5.0 | schema | pad-status | pad-connect | pad-disconnect | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
                 return 0;
             }
-            string op=args[0];if(op=="input-info"){Console.WriteLine(json.Serialize(InputInfo()));return 0;}if(op=="live"){using(var live=new Live()){var s=live.Snapshot();Console.WriteLine(json.Serialize(s));return 0;}}
-            if(op=="pad"){Check(args.Length==2,"Expected button");direct=true;return Reply(json.Serialize(new{op="pad",button=args[1],execute=true}));}
+            string op=args[0];
+            if(op=="schema"){Console.WriteLine(json.Serialize(Schema()));return 0;}
+            if(op=="pad-connect"||op=="pad-status"||op=="pad-disconnect"){
+                Console.WriteLine(json.Serialize(PadCall(op=="pad-connect"?KeepOp:op=="pad-status"?StatusOp:StopOp)));return 0;
+            }
+            if(op=="input-info"){Console.WriteLine(json.Serialize(InputInfo()));return 0;}if(op=="live"){using(var live=new Live()){var s=live.Snapshot();Console.WriteLine(json.Serialize(s));return 0;}}
+            if(op=="pad"){Check(args.Length==2,"Expected button");direct=true;return AgentReply(json.Serialize(new{op="pad",button=args[1],execute=true}));}
             if(op=="json"){
                 string line;int code=0;
-                while((line=Console.ReadLine())!=null)code=Math.Max(code,Reply(line));
+                while((line=Console.ReadLine())!=null)code=Math.Max(code,AgentReply(line));
                 return code;
             }
             if(op=="state"||op=="full"||op=="inspect"){Console.WriteLine(json.Serialize(Latest(op=="full")));return 0;}
-            if(op=="runs")return Reply("{\"op\":\"runs\"}");
+            if(op=="runs")return AgentReply("{\"op\":\"runs\"}");
             if(op=="test"){RunTests();return 0;}
             if(op=="status"){
                 Console.WriteLine(json.Serialize(new{running=Process.GetProcessesByName("love").Any(Match),runs=Runs().Count()}));return 0;
@@ -261,7 +256,7 @@ partial class Bal {
                 }else if(op=="sort"){Check(args.Length==2,"Pass rank or suit");q["by"]=args[1];}
                 else Check(args.Length==1,"Unexpected arguments");
             }
-            return Reply(json.Serialize(q));
+            return AgentReply(json.Serialize(q));
         }catch(Exception e){Console.WriteLine(json.Serialize(new{ok=false,error=e.Message}));return 1;}
     }
 }
