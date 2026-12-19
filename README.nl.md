@@ -2,7 +2,15 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## 0.3.0 · Live
+## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+
+De achtergrondmodus gebruikt een virtuele controller. Minimaliseer het spel niet.
+
+    .\Get-Client.ps1
+    .\Start-Background.ps1
+    .\bal.exe --background json
+
+## Live
 
 Directe opdrachten lezen het spelgeheugen. state leest het opgeslagen spel. Gebruik in JSON de bron live en de bijbehorende revisie.
 

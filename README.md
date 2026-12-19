@@ -4,7 +4,29 @@
 
 Read Microsoft Store Balatro directly from its running process or from WGS checkpoints. Windows x64. Created by ap2332 and Codex with AI-generated content.
 
-## Live mode in 0.3.0
+## Background gamepad mode
+
+Extract the [release ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows x64 with .NET Framework 4.8. Run Get-Client.ps1 once before building or using 0.4.0. It downloads the MIT-licensed [ViGEm client](https://www.nuget.org/packages/Nefarius.ViGEm.Client/1.21.256) and checks its DLL hash. The client is not bundled. Background input requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0), a retired third-party driver.
+
+With Balatro closed, use the launcher below. It temporarily sets SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS for the current user and restores it on exit. Other SDL apps launched during this interval may inherit it. Let the script finish. Keep the game behind other windows without minimizing it.
+
+    .\Get-Client.ps1
+    .\Start-Background.ps1
+    .\bal.exe --background input-info
+    .\bal.exe live
+
+With a hand open, select and clear without playing.
+
+    .\bal.exe --background select 1,3,5
+    .\bal.exe --background clear
+
+Specify --background on each input command. No mouse fallback. Virtual Xbox 360 buttons may affect other controller-aware apps. Keep the mouse outside the game. Hold Escape to stop between taps. Selection may be partial after interruption.
+
+- play and discard verify the selection and X or Y binding before submitting. Only selection and clearing have been tested on a live background hand.
+- Use pad followed by Up, Down, Left, Right, A, B, X, Y, LeftShoulder, RightShoulder, Start or Back for menus. Check focus first. Raw buttons can change the run.
+- Run `bal --background json` to reuse the reader and controller. End stdin to disconnect. Background JSON defaults to live data. Send `{"op":"live"}` then `{"op":"select","cards":[1,3,5],"revision":"<current revision>","execute":true}`. For pad use button instead of cards. Check focus_area, focus_index, focus_button, selected and shortcuts before retrying. read_ms excludes startup, input and animation.
+
+## Live mode
 
 Extract the [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest) on Windows with .NET Framework 4.8. Open the Store game and run PowerShell in the extracted folder.
 
@@ -15,7 +37,7 @@ $s.hand | Format-Table index, card, suit, highlighted
 @{ op="state"; source="live" } | ConvertTo-Json -Compress | .\bal.exe json
 ```
 
-Live mode requests query and read access to the PlayStack.Balatro package, locates the game table in the LuaJIT GC64 runtime and reads game fields. It never injects code, writes game memory or forces a save. Input uses the mouse. No screenshots are needed. A build with a different runtime layout may fail. Close the CLI and use state for offline access if that happens.
+Live mode requests query and read access to the PlayStack.Balatro package, locates the game table in the LuaJIT GC64 runtime and reads game fields. It never injects code, writes game memory or forces a save. Default input uses the mouse unless --background is specified. No screenshots are needed. A build with a different runtime layout may fail. Close the CLI and use state for offline access if that happens.
 
 Direct gameplay commands now use live data. JSON keeps the WGS default for compatibility. Use source live on every live request and pass the revision from the same source. This hand example previews only.
 
@@ -26,7 +48,7 @@ Direct gameplay commands now use live data. JSON keeps the WGS default for compa
 
 Use live-wait REV or JSON wait with source live to poll. The default live timeout is 9500 ms. live_changed requires two matching changed snapshots in a recognized phase. For play or discard returning to the hand, the corresponding counter must decrease and the cards must change. Verify the response before another input. Animation time is separate from read_ms. A timeout does not mean a retry is safe.
 
-Verified on Store package 1.0.5.0 at game over. Live score, cards, counters, jokers, timeout and rejection of hand actions were tested. Live hand transitions have synthetic tests only. Older saves can differ from live results. Runtime layout reference: [LuaJIT object definitions](https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/lj_obj.h).
+Verified on Store package 1.0.5.0 at game over. Live score, cards, counters, jokers, timeout and rejection of hand actions were tested. Foreground play has also been tested on live hands. Older saves can differ from live results. Runtime layout reference: [LuaJIT object definitions](https://github.com/LuaJIT/LuaJIT/blob/v2.1/src/lj_obj.h).
 
 ## Offline WGS mode
 

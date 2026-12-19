@@ -26,6 +26,10 @@ partial class Bal {
         Check(Completed("play",prior,next),"Settled hand");
         next["phase"]="game_over";
         Check(Completed("play",prior,next),"Final hand");
-        Console.WriteLine("{\"ok\":true,\"tested\":\"literal parser, hand plans 1-20, invalid indices, live transitions\"}");
+        Check(ResolveButton("Right")!=null,"D-pad mapping");
+        bool invalidButton=false;
+        try{ResolveButton("Guide");}catch{invalidButton=true;}
+        Check(invalidButton,"System button must be unavailable");
+        Console.WriteLine("{\"ok\":true,\"tested\":\"literal parser, hand plans 1-20, invalid indices, live transitions, pad validation\"}");
     }
 }

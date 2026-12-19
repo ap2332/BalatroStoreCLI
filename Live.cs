@@ -143,6 +143,21 @@ partial class Bal {
             foreach(var area in "hand jokers consumeables shop_jokers shop_booster shop_vouchers pack_cards play".Split())
                 s[area=="consumeables"?"consumables":area=="shop_jokers"?"shop":area]=CardsIn(g,area,selected);
             s["selected"]=selected;
+            long focus=PathTo(g,"CONTROLLER.focused.target");
+            s["focus_index"]=null;s["focus_area"]=null;
+            if(Tag(focus)==11)foreach(string area in "hand jokers consumeables shop_jokers shop_booster shop_vouchers pack_cards".Split()){
+                int at=ArrayPart(PathTo(g,area+".cards")).IndexOf(focus);
+                if(at>=0){s["focus_index"]=at+1;s["focus_area"]=area;break;}
+            }
+            var shortcuts=new Map();
+            foreach(string key in "a b x y leftshoulder rightshoulder".Split()){
+                var list=ArrayPart(PathTo(g,"CONTROLLER.button_registry."+key));
+                shortcuts[key]=list.Select(v=>Val(v,"node.config.id")??Val(v,"config.button")??Val(v,"node.config.button")).ToArray();
+            }
+            s["shortcuts"]=shortcuts;
+            s["controller"]=Val(g,"CONTROLLER.HID.controller");
+            s["focus_button"]=Val(g,"CONTROLLER.focused.target.config.button")??Val(g,"CONTROLLER.hovering.target.config.button");
+            s["paused"]=Val(g,"SETTINGS.paused");
             var hands=new Map();
             foreach(var name in "High Card|Pair|Two Pair|Three of a Kind|Straight|Flush|Full House|Four of a Kind|Straight Flush|Five of a Kind|Flush House|Flush Five".Split('|'))
                 hands[name]=Fields(PathTo(game,"hands."+name),"level chips mult played");

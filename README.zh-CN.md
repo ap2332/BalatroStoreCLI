@@ -2,7 +2,15 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## 0.3.0 · Live
+## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+
+后台模式使用虚拟手柄。请勿最小化游戏。
+
+    .\Get-Client.ps1
+    .\Start-Background.ps1
+    .\bal.exe --background json
+
+## Live
 
 实时模式只读游戏内存，直接操作指令默认使用此模式。state 仍读取存档。JSON 操作请指定 source 为 live，并使用对应的 revision。
 

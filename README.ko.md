@@ -2,7 +2,15 @@
 
 [English](README.md) · [ZIP](https://github.com/ap2332/BalatroStoreCLI/releases/latest)
 
-## 0.3.0 · Live
+## [0.4.0 · ViGEmBus](README.md#background-gamepad-mode)
+
+백그라운드 모드는 가상 게임패드를 사용합니다. 게임을 최소화하지 마세요.
+
+    .\Get-Client.ps1
+    .\Start-Background.ps1
+    .\bal.exe --background json
+
+## Live
 
 직접 명령은 게임 메모리를 읽습니다. state는 저장 데이터를 읽습니다. JSON에서 source를 live로 지정하고 해당 revision을 사용하세요.
 

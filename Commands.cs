@@ -81,6 +81,9 @@ partial class Bal {
         var games=Process.GetProcessesByName("love").Where(Match).ToArray();
         Check(games.Length==1,"Expected a running Store Balatro window");
         win=games[0].MainWindowHandle;
+        if(background){
+            throw new Exception("No mouse fallback in background mode");
+        }
         if(GetForegroundWindow()!=win){SetForegroundWindow(win);Thread.Sleep(420);}
         view=Bounds();Guard();
         foreach(var p in steps){
@@ -112,8 +115,10 @@ partial class Bal {
                 json.Serialize(before["shop"])!=json.Serialize(after["shop"]);
         return true;
     }
+    static Live session;
     static object LiveRequest(Map q,string op){
-        using(var live=new Live()){
+        var live=session??(session=new Live());
+        {
             Map s=live.Snapshot();
             if(op=="live"||op=="state"||op=="inspect")return new{ok=true,state=s};
             bool wait=op=="wait";
@@ -124,10 +129,18 @@ partial class Bal {
             if(!wait){
                 Check(rev==(string)s["revision"],"Stale live revision");
                 Check(Ready(s),"Game transitioning");
+                if(background)Check(op=="select"||op=="clear"||op=="play"||op=="discard","Use pad for menu operations");
                 var plan=Plan(q,s);
-                if(!Object.Equals(Get(q,"execute"),true))return new{ok=true,status="preview",steps=plan,state=s};
+                if(!Object.Equals(Get(q,"execute"),true)){
+                    if(background)return new{ok=true,status="preview",input="gamepad",action=op,cards=Get(q,"cards"),state=s};
+                    return new{ok=true,status="preview",steps=plan,state=s};
+                }
                 Check((string)live.Snapshot()["revision"]==rev,"Game changed before input");
-                Dispatch(plan);
+                if(background){
+
+                    var selected=SelectWithPad(live,s,q,op);
+                    if(op=="select"||op=="clear")return new{ok=true,status="selection_verified",state=selected,window=InputInfo()};
+                }else Dispatch(plan);
                 if(op=="hover")return new{ok=true,status="input_sent",input_sent=true,confirmed=false,state=live.Snapshot()};
             }
             var timer=Stopwatch.StartNew();
@@ -151,8 +164,11 @@ partial class Bal {
     static object Request(Map q){
         string op=Get(q,"op") as string;
         Check(!String.IsNullOrEmpty(op),"Missing op");
+        if(op=="pad")return PadCommand(q);
         Check(!q.ContainsKey("source")||Object.Equals(q["source"],"live")||Object.Equals(q["source"],"wgs"),"Unknown source");
+        if(background && !q.ContainsKey("source") && op!="full" && op!="runs")q["source"]="live";
         if(op=="live" || Object.Equals(Get(q,"source"),"live"))return LiveRequest(q,op);
+        if(background)Check(op=="state"||op=="inspect"||op=="full"||op=="runs"||op=="wait","Background actions need live state");
         if(op=="runs")return new{ok=true,runs=Runs().OrderByDescending(f=>f.LastWriteTimeUtc).Select(f=>ReadRun(f,false)).ToArray()};
         var s=Latest(op=="full");
         bool execute=Object.Equals(Get(q,"execute"),true);
@@ -195,17 +211,24 @@ partial class Bal {
             string result=json.Serialize(response);Console.WriteLine(result);Console.Out.Flush();
             return result.StartsWith("{\"ok\":false")?2:0;
         }catch(Exception e){
+            ResetReader();
             Console.WriteLine(json.Serialize(new{ok=false,error=e.Message,input_may_have_started=touched}));return 1;
         }
     }
+    static void ResetReader(){ if(session!=null){session.Dispose();session=null;} }
     static int Main(string[] args){
+        try{return Run(args);}finally{ResetReader();ReleasePad();}
+    }
+    static int Run(string[] args){
         Console.OutputEncoding=new UTF8Encoding(false);
         try{
+            if(args.Length>0 && args[0]=="--background"){background=true;args=args.Skip(1).ToArray();}
             if(args.Length==0||args[0]=="help"){
-                Console.WriteLine("bal 0.3.0 | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
+                Console.WriteLine("bal 0.4.0 | --background pad BUTTON | --background select/play/discard/clear/json | live | state | full | runs | json (stdin JSON Lines) | wait REV | test | status | shot FILE.png | click/hover X Y | select/play/discard 1,3,4");
                 return 0;
             }
-            string op=args[0];if(op=="live"){using(var live=new Live()){var s=live.Snapshot();Console.WriteLine(json.Serialize(s));return 0;}}
+            string op=args[0];if(op=="input-info"){Console.WriteLine(json.Serialize(InputInfo()));return 0;}if(op=="live"){using(var live=new Live()){var s=live.Snapshot();Console.WriteLine(json.Serialize(s));return 0;}}
+            if(op=="pad"){Check(args.Length==2,"Expected button");direct=true;return Reply(json.Serialize(new{op="pad",button=args[1],execute=true}));}
             if(op=="json"){
                 string line;int code=0;
                 while((line=Console.ReadLine())!=null)code=Math.Max(code,Reply(line));
@@ -218,6 +241,7 @@ partial class Bal {
                 Console.WriteLine(json.Serialize(new{running=Process.GetProcessesByName("love").Any(Match),runs=Runs().Count()}));return 0;
             }
             if(op=="shot"){
+                Check(!background,"No desktop capture in background mode");
                 Check(args.Length==2 && args[1].EndsWith(".png",StringComparison.OrdinalIgnoreCase),"Expected a PNG path");
                 Dispatch(new List<int[]>());
                 using(var b=Frame())using(var f=File.Open(args[1],FileMode.CreateNew))b.Save(f,System.Drawing.Imaging.ImageFormat.Png);
